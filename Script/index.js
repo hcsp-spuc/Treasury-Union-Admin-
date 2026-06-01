@@ -1,7 +1,7 @@
 /** Login reads `users` from the Users Supabase project (superadmin accounts). */
-const USERS_SUPABASE_URL = 'https://fczudbtgtpkxteppckwb.supabase.co';
+const USERS_SUPABASE_URL = 'https://sdutjkcoxogtjqqgqlxf.supabase.co';
 const USERS_SUPABASE_ANON_KEY =
-    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZjenVkYnRndHBreHRlcHBja3diIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc5NzczMzEsImV4cCI6MjA5MzU1MzMzMX0.AZKGqLFVB-VpBsDrg0ekOzX755t5kLfgWZPEJ92ELeU';
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNkdXRqa2NveG9ndGpxcWdxbHhmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAzMTY3NTMsImV4cCI6MjA5NTg5Mjc1M30.6PaWS2ODNMrBQQSC4T93LZdXDKerPc1FAXD9sD3Mkpc';
 
 /** Holds the verified user row between step 1 and step 2 */
 let _pendingUser = null;

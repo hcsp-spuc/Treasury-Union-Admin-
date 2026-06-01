@@ -1,5 +1,5 @@
-const SUPABASE_URL = 'https://bchvcxkocdlrkkzivuun.supabase.co';
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJjaHZjeGtvY2Rscmtreml2dXVuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcyODA3NjksImV4cCI6MjA5Mjg1Njc2OX0.oyfzu_VNk9nZocRcq02JTmxdgQEi3BqclZEKgHwqF5U';
+const SUPABASE_URL = 'https://uuxzqpppblrwamevdbbl.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV1eHpxcHBwYmxyd2FtZXZkYmJsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAzMTY0MTUsImV4cCI6MjA5NTg5MjQxNX0.5krTDKSbqZE_4Tq5HztObDcqMASTltg_lNGZzK33dLQ';
 
 const MONTHS = ['','January','February','March','April','May','June','July','August','September','October','November','December'];
 
@@ -17,7 +17,7 @@ let allRows = [];
 let modalMode = 'add';
 let editingId = null;
 
-function table() { return currentTab === 'tithes' ? 'dup-tithes' : 'dup-offerings'; }
+function table() { return currentTab === 'tithes' ? 'dup_tithes' : 'dup_offerings'; }
 
 async function apiFetch(path) {
     const res = await fetch(SUPABASE_URL + '/rest/v1/' + path, { headers: HDR() });
@@ -50,7 +50,7 @@ function fmt(n) {
 
 async function init() {
     try {
-        missions = await apiFetch('dup-mission?select=id,code,name&order=id');
+        missions = await apiFetch('dup_mission?select=id,code,name&order=id');
         renderMissionButtons();
         buildSummaryYearFilter();
         loadSummary();
