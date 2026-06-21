@@ -20,7 +20,7 @@ const hdr = () => ({
     Prefer: 'return=representation'
 });
 
-let currentMonthIndex = 2; // March (0-based) — aligns with income statement reference period
+let currentMonthIndex = 4; // May (0-based) — updated to May 2026 reporting period
 let displayYearCurrent = 2026;
 let displayYearPrev = 2025;
 
@@ -38,29 +38,32 @@ const zoom = { bs: 100, is: 100, cf: 100, fl: 100 };
 /** Financial indicator % mode */
 let flPctMode = false;
 
-/** Cash flow — static demo rows only */
+/** Cash flow — actual data (Total 2026 | Total 2025), For Five Months Ending May 31, 2026 */
 const CASH_FLOW_STATIC = [
-    { type: 'section', label: 'OPERATING ACTIVITIES' },
-    { type: 'data', label: 'CASH RECEIVED FROM TITHES', amount: 18450000 },
-    { type: 'data', label: 'CASH RECEIVED FROM OFFERINGS', amount: 6230000 },
-    { type: 'data', label: 'OTHER OPERATING RECEIPTS', amount: 2100000 },
-    { type: 'data', label: 'CASH PAID FOR OPERATING EXPENSES', amount: -15230000 },
-    { type: 'data', label: 'CASH PAID TO SUPPLIERS AND EMPLOYEES', amount: -8840000 },
-    { type: 'subtotal', label: 'NET CASH FROM OPERATIONS', amount: 2710000 },
+    { type: 'section', label: 'CASH FLOWS FROM OPERATING ACTIVITIES' },
+    { type: 'data',    label: 'INCREASE (DECREASE) IN NET ASSETS',                                    amount: 33341910,   amount_prev: -9146848 },
+    { type: 'data',    label: 'ADJUSTMENTS TO ELIMINATE NON-CASH ITEMS AND RECLASSIFY NON-OPERATING ITEMS:', amount: null, amount_prev: null },
+    { type: 'data',    label: 'DEPRECIATION EXPENSE',                                                 amount: 2755167,    amount_prev: 2852079 },
+    { type: 'data',    label: 'DECREASE (INCREASE) IN ACCOUNTS RECEIVABLE',                          amount: -58238402,  amount_prev: 7083600 },
+    { type: 'data',    label: 'DECREASE (INCREASE) IN INVENTORIES',                                  amount: -542447,    amount_prev: -1572450 },
+    { type: 'data',    label: 'DECREASE (INCREASE) IN PREPAYMENTS AND OTHER CURRENT ASSETS',         amount: 19875,      amount_prev: null },
+    { type: 'data',    label: 'INCREASE (DECREASE) IN ACCOUNTS PAYABLE',                             amount: 29070683,   amount_prev: -32219447 },
+    { type: 'subtotal',label: 'NET CASH PROVIDED (USED) BY OPERATING ACTIVITIES',                    amount: 6406786,    amount_prev: -33003000 },
 
-    { type: 'section', label: 'INVESTING ACTIVITIES' },
-    { type: 'data', label: 'PURCHASE OF PROPERTY AND EQUIPMENT', amount: -5300000 },
-    { type: 'data', label: 'PROCEEDS FROM SALE OF ASSETS', amount: 890000 },
-    { type: 'subtotal', label: 'NET CASH FROM INVESTING', amount: -4410000 },
+    { type: 'section', label: 'CASH FLOWS FROM INVESTING ACTIVITIES' },
+    { type: 'data',    label: 'PURCHASE OF PLANT ASSETS',                                             amount: null,       amount_prev: -770730 },
+    { type: 'data',    label: 'PURCHASE OF PLANT WIP',                                                amount: -254613,    amount_prev: null },
+    { type: 'data',    label: 'NOTES RECEIVABLE ISSUED',                                              amount: 2618288,    amount_prev: 464800 },
+    { type: 'subtotal',label: 'NET CASH PROVIDED (USED) BY INVESTING ACTIVITIES',                    amount: 2363675,    amount_prev: -305930 },
 
-    { type: 'section', label: 'FINANCING ACTIVITIES' },
-    { type: 'data', label: 'REPAYMENT OF LOANS', amount: -1200000 },
-    { type: 'data', label: 'RESTRICTED CONTRIBUTIONS RECEIVED', amount: 3400000 },
-    { type: 'subtotal', label: 'NET CASH FROM FINANCING', amount: 2200000 },
+    { type: 'section', label: 'CASH FLOWS FROM FINANCING ACTIVITIES' },
+    { type: 'data',    label: 'PRINCIPAL PAYMENTS MADE ON LONG-TERM DEBT',                           amount: -274556,    amount_prev: -1009300 },
+    { type: 'data',    label: 'PROCEEDS (PAYMENTS) FROM INTERFUND BORROWING',                        amount: null,       amount_prev: 0 },
+    { type: 'subtotal',label: 'NET CASH PROVIDED (USED) BY FINANCING ACTIVITIES',                    amount: -274556,    amount_prev: -1009300 },
 
-    { type: 'grand', label: 'NET INCREASE IN CASH', amount: 500000 },
-    { type: 'grand', label: 'CASH — BEGINNING OF PERIOD', amount: 42800000 },
-    { type: 'grand', label: 'CASH — END OF PERIOD', amount: 43300000 }
+    { type: 'grand',   label: 'NET INCREASE (DECREASE) IN CASH AND CASH EQUIVALENTS',                amount: 8495906,    amount_prev: -34318200 },
+    { type: 'data',    label: 'BEGINNING CASH AND CASH EQUIVALENTS — INCLUDES AGENCY CASH',          amount: 207427824,  amount_prev: 270535457 },
+    { type: 'grand',   label: 'ENDING CASH AND CASH EQUIVALENTS — INCLUDES AGENCY CASH',             amount: 215923729,  amount_prev: 236217189 }
 ];
 
 const CONF_CONTRIB_DEMO = [
@@ -816,14 +819,14 @@ function renderFinancialIndicator() {
         kind: 'data',
         label: 'RECOMMENDED MINIMUM AVAILABLE WORKING CAPITAL',
         cur: row.recommended_months_wc_2026,
-        prev: row.recommended_months_wc_2025,
+        prev: null,
         fmt: 'months'
     });
     rows.push({
         kind: 'data',
         label: 'SURPLUS (SHORTFALL) IN RECOMMENDED MINIMUM',
         cur: x.surplusWc2026,
-        prev: x.surplusWc2025,
+        prev: null,
         fmt: 'monthsDelta'
     });
 
@@ -834,7 +837,9 @@ function renderFinancialIndicator() {
         cur: row.working_months_2026,
         prev: row.working_months_2025,
         recCur: row.recommended_months_wc_2026,
-        recPrev: row.recommended_months_wc_2025
+        recPrev: row.recommended_months_wc_2026,
+        pctCur: num(row.required_months_wc),
+        pctPrev: num(row.recommended_months_wc_2025)
     });
 
     rows.push({ kind: 'sub', label: 'AVAILABLE LIQUID ASSETS' });
@@ -879,14 +884,14 @@ function renderFinancialIndicator() {
         kind: 'data',
         label: 'RECOMMENDED MINIMUM AVAILABLE LIQUID ASSETS',
         cur: row.recommended_months_la_2026,
-        prev: row.recommended_months_la_2025,
+        prev: null,
         fmt: 'months'
     });
     rows.push({
         kind: 'data',
         label: 'SURPLUS (SHORTFALL) IN RECOMMENDED MINIMUM',
         cur: x.surplusLa2026,
-        prev: x.surplusLa2025,
+        prev: null,
         fmt: 'monthsDelta'
     });
 
@@ -897,7 +902,9 @@ function renderFinancialIndicator() {
         cur: row.liquid_months_2026,
         prev: row.liquid_months_2025,
         recCur: row.recommended_months_la_2026,
-        recPrev: row.recommended_months_la_2025
+        recPrev: row.recommended_months_la_2026,
+        pctCur: num(row.required_months_la),
+        pctPrev: num(row.recommended_months_la_2025)
     });
 
     let zebra = false;
@@ -913,9 +920,13 @@ function renderFinancialIndicator() {
             if (r.kind === 'bandMonths') {
                 let fmtCur;
                 let fmtPrev;
+                const toSafePct = (v) => {
+                    const n = Number(v);
+                    return !isNaN(n) && v !== null && v !== undefined && v !== '' ? n.toFixed(2) + '%' : null;
+                };
                 if (flPctMode) {
-                    fmtCur = formatMonthsAsPctOfRecommended(r.cur, r.recCur);
-                    fmtPrev = formatMonthsAsPctOfRecommended(r.prev, r.recPrev);
+                    fmtCur  = toSafePct(r.pctCur)  || formatMonthsAsPctOfRecommended(r.cur,  r.recCur);
+                    fmtPrev = toSafePct(r.pctPrev) || formatMonthsAsPctOfRecommended(r.prev, r.recPrev);
                 } else {
                     fmtCur = formatMonths(r.cur);
                     fmtPrev = formatMonths(r.prev);
@@ -935,6 +946,17 @@ function renderFinancialIndicator() {
                     '">' +
                     fmtPrev +
                     '</td>' +
+                    '</tr>'
+                );
+            }
+
+            if (r.kind === 'bandPct') {
+                const fmtPct = (v) => v !== null && v !== undefined ? v.toFixed(2) + '%' : '';
+                return (
+                    '<tr class="fs-fl-band-row">' +
+                    '<td class="fs-fl-band-label">' + escapeHtml(r.label) + '</td>' +
+                    '<td class="fs-fl-band-val">' + fmtPct(r.cur) + '</td>' +
+                    '<td class="fs-fl-band-val">' + fmtPct(r.prev) + '</td>' +
                     '</tr>'
                 );
             }
@@ -981,11 +1003,12 @@ function renderFinancialIndicator() {
         })
         .join('');
 
+    const safeKpiPct = (v) => { const n = Number(v); return (!isNaN(n) && v !== null && v !== undefined && v !== '') ? n.toFixed(2) + '%' : null; };
     document.getElementById('kpiWcMonths').textContent = flPctMode
-        ? formatMonthsAsPctOfRecommended(row.working_months_2026, row.recommended_months_wc_2026)
+        ? (safeKpiPct(row.required_months_wc) || formatMonthsAsPctOfRecommended(row.working_months_2026, row.recommended_months_wc_2026))
         : formatMonths(row.working_months_2026);
     document.getElementById('kpiLaMonths').textContent = flPctMode
-        ? formatMonthsAsPctOfRecommended(row.liquid_months_2026, row.recommended_months_la_2026)
+        ? (safeKpiPct(row.required_months_la) || formatMonthsAsPctOfRecommended(row.liquid_months_2026, row.recommended_months_la_2026))
         : formatMonths(row.liquid_months_2026);
 }
 
@@ -996,26 +1019,23 @@ function renderCashFlowStatic() {
     let zebra = false;
     tbody.innerHTML = CASH_FLOW_STATIC.map((r) => {
         if (r.type === 'data') zebra = !zebra;
-        let cls = 'fs-tr-data';
+        let cls;
         if (r.type === 'section') cls = 'fs-tr-section';
-        else if (r.type === 'subtotal') cls = 'fs-tr-subtotal';
+        else if (r.type === 'subtotal') cls = 'fs-tr-subtotal fs-fl-liq-pink';
         else if (r.type === 'grand') cls = 'fs-tr-grand';
         else cls = 'fs-tr-data' + (zebra ? ' fs-tr-zebra' : '');
 
+        const indent = r.type === 'data' ? ' fs-td-indent' : '';
+        const fmtCur  = r.amount      !== null && r.amount      !== undefined ? formatMoney(r.amount)      : '';
+        const fmtPrev = r.amount_prev !== null && r.amount_prev !== undefined ? formatMoney(r.amount_prev) : '';
+        const clsCur  = r.amount      !== null && r.amount      !== undefined ? formatMoneyClass(r.amount)      : '';
+        const clsPrev = r.amount_prev !== null && r.amount_prev !== undefined ? formatMoneyClass(r.amount_prev) : '';
+
         return (
-            '<tr class="' +
-            cls +
-            '">' +
-            '<td class="' +
-            (r.type === 'data' ? 'fs-td-indent' : '') +
-            '">' +
-            escapeHtml(r.label) +
-            '</td>' +
-            '<td class="fs-td-num' +
-            formatMoneyClass(r.amount) +
-            '">' +
-            formatMoney(r.amount) +
-            '</td>' +
+            '<tr class="' + cls + '">' +
+            '<td class="' + indent + '">' + escapeHtml(r.label) + '</td>' +
+            '<td class="fs-td-num' + clsCur  + '">' + fmtCur  + '</td>' +
+            '<td class="fs-td-num' + clsPrev + '">' + fmtPrev + '</td>' +
             '</tr>'
         );
     }).join('');
