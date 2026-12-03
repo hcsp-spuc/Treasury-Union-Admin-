@@ -1211,11 +1211,13 @@ function switchTab(tab, btn) {
     document.getElementById('tab-cashflow').classList.toggle('active', tab === 'cashflow');
     document.getElementById('tab-equity').classList.toggle('active', tab === 'equity');
     document.getElementById('tab-tithe').classList.toggle('active', tab === 'tithe');
+    document.getElementById('tab-yearly').classList.toggle('active', tab === 'yearly');
+    if (tab === 'yearly') loadYearlyComparative();
 
     document.getElementById('kpiCardsBalance').classList.toggle('hidden', tab !== 'balance');
     document.getElementById('kpiCardsIncome').classList.toggle(
         'hidden',
-        tab !== 'income' && tab !== 'cashflow' && tab !== 'tithe'
+        tab !== 'income' && tab !== 'cashflow' && tab !== 'tithe' && tab !== 'yearly'
     );
     document.getElementById('kpiCardsEquity').classList.toggle('hidden', tab !== 'equity');
 
@@ -2909,6 +2911,121 @@ async function fiSaveAll() {
         if (btn) { btn.disabled = false; btn.textContent = 'ERROR'; }
         alert(e.message);
     }
+}
+
+// ─── YEARLY COMPARATIVE (T&O 2019-2026, Net Income vs Opex) ─────────────────
+let _ycRows = [];
+let _nvRows = [];
+
+function ycMsg(text, ok) {
+    const el = document.getElementById('ycMsg');
+    if (!el) return;
+    el.textContent = text || '';
+    el.style.color = ok ? '#15803d' : '#b91c1c';
+}
+
+async function loadYearlyComparative() {
+    try {
+        _ycRows = await apiGet('yearly_comparative?order=year.asc');
+        _nvRows = await apiGet('net_income_vs_opex?order=sort_order.asc');
+        ycMsg('');
+    } catch (e) {
+        _ycRows = []; _nvRows = [];
+        ycMsg('Tables not found yet. Run the yearly comparative SQL script in Supabase first. (' + e.message + ')', false);
+    }
+    renderYearlyComparative();
+}
+
+function _ycInput(cls, val, key, ph) {
+    return '<input class="' + cls + '" data-key="' + key + '" value="' + escapeHtml(val === null || val === undefined ? '' : String(val)) +
+        '" placeholder="' + (ph || '') + '" style="width:100%;box-sizing:border-box;text-align:right;padding:4px 6px;">';
+}
+
+function renderYearlyComparative() {
+    const yb = document.getElementById('ycBody');
+    const nb = document.getElementById('nvBody');
+    if (!yb || !nb) return;
+    yb.innerHTML = _ycRows.map((r) =>
+        '<tr data-year="' + r.year + '"><td class="fs-label"><b>' + r.year + '</b></td>' +
+        '<td>' + _ycInput('yc-t', r.tithes, 'tithes') + '</td>' +
+        '<td>' + _ycInput('yc-o', r.offerings, 'offerings') + '</td>' +
+        '<td><button class="crud-add-btn" style="padding:2px 8px;" onclick="deleteYearlyTo(' + r.year + ')">&#10005;</button></td></tr>'
+    ).join('') +
+        '<tr class="yc-new"><td><input class="yc-y" placeholder="new year" style="width:100%;box-sizing:border-box;padding:4px 6px;"></td>' +
+        '<td>' + _ycInput('yc-t', '', 'tithes', 'tithes') + '</td><td>' + _ycInput('yc-o', '', 'offerings', 'offerings') + '</td><td></td></tr>';
+    nb.innerHTML = _nvRows.map((r) =>
+        '<tr data-label="' + escapeHtml(r.label) + '" data-sort="' + r.sort_order + '"><td class="fs-label"><b>' + escapeHtml(r.label) + '</b></td>' +
+        '<td>' + _ycInput('nv-n', r.tithe_income_net, 'n') + '</td>' +
+        '<td>' + _ycInput('nv-e', r.operating_expenses, 'e') + '</td>' +
+        '<td><button class="crud-add-btn" style="padding:2px 8px;" onclick="deleteNetVsOpex(' + JSON.stringify(r.label).replace(/"/g, '&quot;') + ')">&#10005;</button></td></tr>'
+    ).join('') +
+        '<tr class="nv-new"><td><input class="nv-l" placeholder="new period, e.g. 2027" style="width:100%;box-sizing:border-box;padding:4px 6px;"></td>' +
+        '<td>' + _ycInput('nv-n', '', 'n', 'tithe income, net') + '</td><td>' + _ycInput('nv-e', '', 'e', 'operating expenses') + '</td><td></td></tr>';
+}
+
+async function _ycUpsert(table, conflict, rows) {
+    const res = await fetch(SUPABASE_URL + '/rest/v1/' + table + '?on_conflict=' + conflict, {
+        method: 'POST',
+        headers: Object.assign(hdr(), { Prefer: 'resolution=merge-duplicates,return=minimal' }),
+        body: JSON.stringify(rows)
+    });
+    if (!res.ok) throw new Error(await res.text());
+}
+
+async function saveYearlyTo() {
+    const rows = [];
+    document.querySelectorAll('#ycBody tr').forEach((tr) => {
+        const isNew = tr.classList.contains('yc-new');
+        const year = isNew ? parseInt(tr.querySelector('.yc-y').value, 10) : parseInt(tr.dataset.year, 10);
+        const t = parseAmtField(tr.querySelector('.yc-t').value);
+        const o = parseAmtField(tr.querySelector('.yc-o').value);
+        if (!Number.isFinite(year)) return;
+        if (isNew && t === null && o === null) return;
+        rows.push({ year, tithes: t, offerings: o });
+    });
+    try {
+        await _ycUpsert('yearly_comparative', 'year', rows);
+        ycMsg('T&O saved.', true);
+        await loadYearlyComparative();
+        ycMsg('T&O saved.', true);
+    } catch (e) { ycMsg('Save failed: ' + e.message, false); }
+}
+
+async function saveNetVsOpex() {
+    const rows = [];
+    let maxSort = _nvRows.reduce((m, r) => Math.max(m, r.sort_order || 0), 0);
+    document.querySelectorAll('#nvBody tr').forEach((tr) => {
+        const isNew = tr.classList.contains('nv-new');
+        const label = isNew ? tr.querySelector('.nv-l').value.trim() : tr.dataset.label;
+        const n = parseAmtField(tr.querySelector('.nv-n').value);
+        const e = parseAmtField(tr.querySelector('.nv-e').value);
+        if (!label) return;
+        if (isNew && n === null && e === null) return;
+        rows.push({ label, sort_order: isNew ? ++maxSort : parseInt(tr.dataset.sort, 10), tithe_income_net: n, operating_expenses: e });
+    });
+    try {
+        await _ycUpsert('net_income_vs_opex', 'label', rows);
+        await loadYearlyComparative();
+        ycMsg('Net income vs operating expenses saved.', true);
+    } catch (e) { ycMsg('Save failed: ' + e.message, false); }
+}
+
+async function deleteYearlyTo(year) {
+    if (!confirm('Delete ' + year + ' from the T&O comparative?')) return;
+    try {
+        const res = await fetch(SUPABASE_URL + '/rest/v1/yearly_comparative?year=eq.' + year, { method: 'DELETE', headers: hdr() });
+        if (!res.ok) throw new Error(await res.text());
+        await loadYearlyComparative();
+    } catch (e) { ycMsg('Delete failed: ' + e.message, false); }
+}
+
+async function deleteNetVsOpex(label) {
+    if (!confirm('Delete "' + label + '" from net income vs operating expenses?')) return;
+    try {
+        const res = await fetch(SUPABASE_URL + '/rest/v1/net_income_vs_opex?label=eq.' + encodeURIComponent(label), { method: 'DELETE', headers: hdr() });
+        if (!res.ok) throw new Error(await res.text());
+        await loadYearlyComparative();
+    } catch (e) { ycMsg('Delete failed: ' + e.message, false); }
 }
 
 // stub kept for old HTML reference

@@ -56,6 +56,7 @@
                         <button class="fs-tab-btn" onclick="switchTab('cashflow', this)">CASH FLOW</button>
                         <button class="fs-tab-btn" onclick="switchTab('equity', this)">FINANCIAL INDICATOR</button>
                         <button class="fs-tab-btn" onclick="switchTab('tithe', this)">TITHE ACCOUNTABILITY</button>
+                        <button class="fs-tab-btn" onclick="switchTab('yearly', this)">YEARLY COMPARATIVE</button>
                     </div>
 
                     <!-- BALANCE SHEET -->
@@ -281,6 +282,32 @@
                                     <tbody id="taTableBody"></tbody>
                                 </table>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- YEARLY COMPARATIVE -->
+                    <div class="fs-panel" id="tab-yearly">
+                        <div class="fs-panel-header">
+                            <div class="fs-panel-header-left">
+                                <span class="fs-panel-title">YEARLY COMPARATIVE (VIEWER: COMPARATIVE PAGE)</span>
+                                <span class="fs-peso-label">in PESO</span>
+                            </div>
+                        </div>
+                        <div style="padding:12px 16px;overflow:auto;">
+                            <p id="ycMsg" style="font-size:.8rem;margin:0 0 10px;"></p>
+                            <h4 style="margin:6px 0;">SWPUC T&amp;O COMPARATIVE</h4>
+                            <p style="font-size:.7rem;color:#64748b;margin:0 0 6px;">Years that already have monthly tithes/offerings (the current and previous year) are totalled from the monthly data in the viewer, so edits to those two rows only apply until their monthly data exists.</p>
+                            <table class="fs-table fs-cf-table" style="max-width:720px;">
+                                <thead><tr><th class="fs-th">YEAR</th><th class="fs-th center">TITHES</th><th class="fs-th center">OFFERINGS</th><th class="fs-th"></th></tr></thead>
+                                <tbody id="ycBody"></tbody>
+                            </table>
+                            <button class="crud-add-btn" style="margin:8px 0 22px;" onclick="saveYearlyTo()">SAVE T&amp;O</button>
+                            <h4 style="margin:6px 0;">SWPUC NET INCOME VS OPERATING EXPENSES</h4>
+                            <table class="fs-table fs-cf-table" style="max-width:720px;">
+                                <thead><tr><th class="fs-th">PERIOD</th><th class="fs-th center">TITHE INCOME, NET</th><th class="fs-th center">OPERATING EXPENSES</th><th class="fs-th"></th></tr></thead>
+                                <tbody id="nvBody"></tbody>
+                            </table>
+                            <button class="crud-add-btn" style="margin:8px 0 22px;" onclick="saveNetVsOpex()">SAVE NET INCOME VS OPEX</button>
                         </div>
                     </div>
 
