@@ -55,6 +55,7 @@
                         <button class="fs-tab-btn" onclick="switchTab('income', this)">INCOME STATEMENT</button>
                         <button class="fs-tab-btn" onclick="switchTab('cashflow', this)">CASH FLOW</button>
                         <button class="fs-tab-btn" onclick="switchTab('equity', this)">FINANCIAL INDICATOR</button>
+                        <button class="fs-tab-btn" onclick="switchTab('tithe', this)">TITHE ACCOUNTABILITY</button>
                     </div>
 
                     <!-- BALANCE SHEET -->
@@ -250,6 +251,34 @@
                                         </tr>
                                     </thead>
                                     <tbody id="flTableBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TITHE ACCOUNTABILITY -->
+                    <div class="fs-panel" id="tab-tithe">
+                        <div class="fs-panel-header">
+                            <div class="fs-panel-header-left">
+                                <span class="fs-panel-title">ACCOUNTABILITY FOR THE USE OF TITHE</span>
+                                <span class="fs-panel-period" id="taPeriodLabel">JANUARY 2026</span>
+                                <span class="fs-peso-label">in PESO</span>
+                            </div>
+                            <div class="fs-panel-controls">
+                                <button class="crud-add-btn" onclick="openTaCrud()">&#9998; EDIT / ADD</button>
+                                <select class="fs-month-select" id="taMonthSelect" onchange="renderAll(parseInt(this.value))">
+                                    <option value="0">January</option><option value="1">February</option><option value="2">March</option>
+                                    <option value="3">April</option><option value="4">May</option><option value="5">June</option>
+                                    <option value="6">July</option><option value="7">August</option><option value="8">September</option>
+                                    <option value="9">October</option><option value="10">November</option><option value="11">December</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="fs-zoom-outer fs-cf-table-wrap" id="taZoomOuter">
+                            <div class="fs-table-scroll" id="taTableScroll">
+                                <table class="fs-table fs-cf-table" id="taTable">
+                                    <thead class="fs-thead-sticky"><tr><th class="fs-th"></th><th class="fs-th center">AMOUNT</th><th class="fs-th center">% OF TITHE RECEIVED</th><th class="fs-th center">% OF TITHE USED</th></tr></thead>
+                                    <tbody id="taTableBody"></tbody>
                                 </table>
                             </div>
                         </div>
@@ -748,6 +777,30 @@
         </div>
         <div class="crud-modal-body" style="padding:0;">
             <div id="fiCrudFieldsGrid"></div>
+        </div>
+    </div>
+
+    <!-- Tithe Accountability CRUD Modal -->
+    <div class="crud-overlay hidden" id="taCrudOverlay" onclick="closeTaCrud()"></div>
+    <div class="crud-modal hidden" id="taCrudModal" style="width:min(98vw,1000px);">
+        <div class="crud-modal-header">
+            <span class="crud-modal-title">TITHE ACCOUNTABILITY &mdash; EDIT / ADD</span>
+            <div class="crud-modal-actions">
+                <select class="crud-input" id="taCrudYear" onchange="taCrudLoad()" style="width:90px;">
+                    <option value="2025">2025</option><option value="2026" selected>2026</option><option value="2027">2027</option>
+                </select>
+                <select class="crud-input" id="taCrudMonth" onchange="taCrudLoad()" style="width:110px;">
+                    <option value="1">January</option><option value="2">February</option><option value="3">March</option>
+                    <option value="4">April</option><option value="5">May</option><option value="6">June</option>
+                    <option value="7">July</option><option value="8">August</option><option value="9">September</option>
+                    <option value="10">October</option><option value="11">November</option><option value="12">December</option>
+                </select>
+                <button class="crud-btn crud-btn-primary" onclick="taSaveAll()">&#10003; SAVE ALL</button>
+                <button class="crud-btn crud-btn-ghost" onclick="closeTaCrud()">&#10005;</button>
+            </div>
+        </div>
+        <div class="crud-modal-body" style="padding:0;">
+            <div id="taCrudFieldsGrid"></div>
         </div>
     </div>
 

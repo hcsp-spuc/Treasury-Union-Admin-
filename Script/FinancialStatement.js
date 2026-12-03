@@ -1181,10 +1181,11 @@ async function renderAll(monthIndex) {
     }
 
     renderCashFlowStatic();
+    await loadAndRenderTithe();
 }
 
 function syncMonthSelects() {
-    ['bsMonthSelect', 'isMonthSelect', 'cfMonthSelect', 'flMonthSelect'].forEach((id) => {
+    ['bsMonthSelect', 'isMonthSelect', 'cfMonthSelect', 'flMonthSelect', 'taMonthSelect'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.value = String(currentMonthIndex);
     });
@@ -1209,11 +1210,12 @@ function switchTab(tab, btn) {
     document.getElementById('tab-income').classList.toggle('active', tab === 'income');
     document.getElementById('tab-cashflow').classList.toggle('active', tab === 'cashflow');
     document.getElementById('tab-equity').classList.toggle('active', tab === 'equity');
+    document.getElementById('tab-tithe').classList.toggle('active', tab === 'tithe');
 
     document.getElementById('kpiCardsBalance').classList.toggle('hidden', tab !== 'balance');
     document.getElementById('kpiCardsIncome').classList.toggle(
         'hidden',
-        tab !== 'income' && tab !== 'cashflow'
+        tab !== 'income' && tab !== 'cashflow' && tab !== 'tithe'
     );
     document.getElementById('kpiCardsEquity').classList.toggle('hidden', tab !== 'equity');
 
@@ -2911,6 +2913,192 @@ async function fiSaveAll() {
 
 // stub kept for old HTML reference
 async function fiCrudSave() { await fiSaveAll(); }
+
+/* ─── Accountability for the Use of Tithe (table: tithe_accountability) ──── */
+
+// Row layout used for months that have no data yet (labels only).
+const TITHE_ACCT_TEMPLATE = [
+    ['section', 'TITHE RECEIVED'],
+    ['data', 'A. TITHE RECEIVED FROM MEMBERS'],
+    ['data', 'B. TITHE PERCENTAGES RECEIVED FROM LOWER ORGANIZATIONS'],
+    ['data', 'C. TITHE APPROPRIATIONS RECEIVED FROM HIGHER ORGANIZATIONS'],
+    ['data', 'D. TITHE RECEIVED FROM ANY OTHER SOURCE'],
+    ['data', 'E. LESS: TITHE PERCENTAGES SENT TO HIGHER ORGANIZATIONS'],
+    ['subtotal', 'NET TITHE RECEIVED'],
+    ['section', 'USE OF TITHE'],
+    ['data', 'A. PASTORS, EVANGELISTS AND FRONT LINE WORKERS IN THE FIELD'],
+    ['data', "B. HEADQUARTERS' OPERATION"],
+    ['data', 'C. EDUCATION'],
+    ['deep', 'C.1. ELEMENTARY EDUCATION'],
+    ['deep', 'C.2. SECONDARY EDUCATION'],
+    ['deep', 'C.3. COLLEGE & UNIVERSITY EDUCATION'],
+    ['data', 'D. DIRECT EVANGELISM'],
+    ['data', 'E. MEDIA OUTREACH'],
+    ['data', 'F. LITERATURE EVANGELISM'],
+    ['data', 'G. RETIREMENT FUND CONTRIBUTION'],
+    ['data', 'H. OTHER USES'],
+    ['data', 'I. APPROPRIATIONS MADE'],
+    ['grand', 'TOTAL TITHE USED'],
+    ['section', 'TRANSFERS OF TITHE'],
+    ['data', 'I. TRANSFERS'],
+    ['subtotal', 'TOTAL TITHE TRANSFERRED'],
+    ['grand', 'NET TITHE EXCESS / (SHORTAGE) FUNDED FROM OTHER SOURCES']
+];
+
+let taRows = [];
+
+function taTemplateRows(year, month) {
+    return TITHE_ACCT_TEMPLATE.map(([t, l], i) => ({
+        year: year, month: month, sort_order: 10 * (i + 1),
+        row_type: t, label: l, amount: null, pct_received: null, pct_used: null
+    }));
+}
+
+function fmtTaPct(v) {
+    const n = num(v);
+    if (n === null) return '';
+    const abs = Math.abs(n).toFixed(2) + '%';
+    return n < 0 ? '(' + abs + ')' : abs;
+}
+
+async function loadAndRenderTithe() {
+    const m = dbMonthFromUi(currentMonthIndex);
+    document.getElementById('taPeriodLabel').textContent =
+        MONTH_NAMES_UPPER[currentMonthIndex] + ' ' + displayYearCurrent;
+    try {
+        taRows = await apiGet(
+            'tithe_accountability?year=eq.' + displayYearCurrent +
+            '&month=eq.' + m + '&order=sort_order.asc'
+        );
+    } catch (e) {
+        console.error(e);
+        taRows = [];
+        document.getElementById('taTableBody').innerHTML =
+            '<tr><td colspan="4" class="fs-error-banner">' + escapeHtml(e.message || String(e)) + '</td></tr>';
+        return;
+    }
+    renderTitheAccountability();
+}
+
+function renderTitheAccountability() {
+    const rows = taRows.length ? taRows : taTemplateRows(displayYearCurrent, dbMonthFromUi(currentMonthIndex));
+    let zebra = false;
+    document.getElementById('taTableBody').innerHTML = rows.map((r) => {
+        if (r.row_type === 'section') {
+            return '<tr class="fs-tr-section"><td colspan="4">' + escapeHtml(r.label) + '</td></tr>';
+        }
+        let cls;
+        if (r.row_type === 'subtotal') cls = 'fs-tr-subtotal fs-fl-liq-pink';
+        else if (r.row_type === 'grand') cls = 'fs-tr-grand';
+        else { zebra = !zebra; cls = 'fs-tr-data' + (zebra ? ' fs-tr-zebra' : ''); }
+        const isData = r.row_type === 'data' || r.row_type === 'deep';
+        const indent = isData ? ' fs-td-indent' : '';
+        const deep = r.row_type === 'deep' ? ' style="padding-left:48px"' : '';
+        return (
+            '<tr class="' + cls + '">' +
+            '<td class="' + indent.trim() + '"' + deep + '>' + escapeHtml(r.label) + '</td>' +
+            '<td class="fs-td-num' + formatMoneyClass(r.amount) + '">' + formatMoney(r.amount) + '</td>' +
+            '<td class="fs-td-num">' + fmtTaPct(r.pct_received) + '</td>' +
+            '<td class="fs-td-num">' + fmtTaPct(r.pct_used) + '</td>' +
+            '</tr>'
+        );
+    }).join('');
+}
+
+let _taEditRows = [];
+
+function openTaCrud() {
+    document.getElementById('taCrudYear').value = String(displayYearCurrent);
+    document.getElementById('taCrudMonth').value = String(dbMonthFromUi(currentMonthIndex));
+    document.getElementById('taCrudOverlay').classList.remove('hidden');
+    document.getElementById('taCrudModal').classList.remove('hidden');
+    taCrudLoad();
+}
+
+function closeTaCrud() {
+    document.getElementById('taCrudOverlay').classList.add('hidden');
+    document.getElementById('taCrudModal').classList.add('hidden');
+}
+
+async function taCrudLoad() {
+    const y = parseInt(document.getElementById('taCrudYear').value, 10);
+    const m = parseInt(document.getElementById('taCrudMonth').value, 10);
+    const wrap = document.getElementById('taCrudFieldsGrid');
+    wrap.innerHTML = '<div class="fs-loading-banner" style="margin:16px;">Loading…</div>';
+    try {
+        const rows = await apiGet(
+            'tithe_accountability?year=eq.' + y + '&month=eq.' + m + '&order=sort_order.asc'
+        );
+        _taEditRows = rows.length ? rows : taTemplateRows(y, m);
+        renderTaEditTable();
+    } catch (e) {
+        wrap.innerHTML = '<div class="fs-error-banner" style="margin:16px;">' + escapeHtml(e.message) + '</div>';
+    }
+}
+
+function renderTaEditTable() {
+    const wrap = document.getElementById('taCrudFieldsGrid');
+    const body = _taEditRows.map((r, i) => {
+        if (r.row_type === 'section') {
+            return '<tr class="fi-crud-group-row"><td colspan="4">' + escapeHtml(r.label) + '</td></tr>';
+        }
+        const v = (x) => (x === null || x === undefined ? '' : x);
+        return '<tr data-ta-i="' + i + '">' +
+            '<td><span class="is-edit-label-text">' + escapeHtml(r.label) + '</span></td>' +
+            '<td><input class="is-edit-input num" data-ta-amt type="text" inputmode="decimal" value="' + v(r.amount) + '"/></td>' +
+            '<td><input class="is-edit-input num" data-ta-rec type="text" inputmode="decimal" value="' + v(r.pct_received) + '"/></td>' +
+            '<td><input class="is-edit-input num" data-ta-use type="text" inputmode="decimal" value="' + v(r.pct_used) + '"/></td>' +
+            '</tr>';
+    }).join('');
+    wrap.innerHTML =
+        '<div class="is-edit-scroll" style="max-height:60vh;">' +
+        '<table class="is-edit-table"><thead><tr>' +
+        '<th style="width:46%">DESCRIPTION</th><th style="width:18%">AMOUNT</th>' +
+        '<th style="width:18%">% OF TITHE RECEIVED</th><th style="width:18%">% OF TITHE USED</th>' +
+        '</tr></thead><tbody>' + body + '</tbody></table></div>' +
+        '<button class="is-edit-save-all" style="margin:12px 18px;width:calc(100% - 36px);" onclick="taSaveAll()">&#10003; SAVE ALL</button>';
+}
+
+async function taSaveAll() {
+    const btn = document.querySelector('#taCrudFieldsGrid .is-edit-save-all');
+    if (btn) { btn.disabled = true; btn.textContent = 'SAVING…'; }
+    const y = parseInt(document.getElementById('taCrudYear').value, 10);
+    const m = parseInt(document.getElementById('taCrudMonth').value, 10);
+    try {
+        const inserts = [];
+        const patches = [];
+        document.querySelectorAll('#taCrudFieldsGrid tbody tr[data-ta-i]').forEach((tr) => {
+            const r = _taEditRows[parseInt(tr.getAttribute('data-ta-i'), 10)];
+            const vals = {
+                amount: parseAmtField(tr.querySelector('[data-ta-amt]').value),
+                pct_received: parseAmtField(tr.querySelector('[data-ta-rec]').value),
+                pct_used: parseAmtField(tr.querySelector('[data-ta-use]').value)
+            };
+            if (r.id) patches.push(apiPatch('tithe_accountability', r.id, vals));
+            else inserts.push(Object.assign({}, vals, {
+                year: y, month: m, sort_order: r.sort_order, row_type: r.row_type, label: r.label
+            }));
+        });
+        // Section header rows carry no numbers but are part of the layout: insert them too (new months only).
+        if (inserts.length) {
+            _taEditRows.forEach((r) => {
+                if (r.row_type === 'section' && !r.id) {
+                    inserts.push({ year: y, month: m, sort_order: r.sort_order, row_type: r.row_type,
+                        label: r.label, amount: null, pct_received: null, pct_used: null });
+                }
+            });
+            await apiPost('tithe_accountability', inserts);
+        }
+        await Promise.all(patches);
+        if (btn) { btn.disabled = false; btn.textContent = '✓ ALL SAVED'; }
+        setTimeout(() => { if (btn) btn.textContent = '✓ SAVE ALL'; }, 2000);
+        await taCrudLoad();
+        if (y === displayYearCurrent && m === dbMonthFromUi(currentMonthIndex)) await loadAndRenderTithe();
+    } catch (e) {
+        if (btn) { btn.disabled = false; btn.textContent = 'ERROR'; }
+        alert(e.message);
+    }
+}
 
 tickClock();
 setInterval(tickClock, 1000);
