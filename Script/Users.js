@@ -1,9 +1,12 @@
-/** Admin / viewer accounts: `users`, `union_users` (and optional `mission_users`) */
+/**
+ * Union DB (project "Treasury User"): `union_users` and the super admin row in `users`.
+ * Mission/conference accounts (`users` with role admin/viewer) live in the Missions DB below.
+ */
 const USERS_SUPABASE_URL = 'https://sdutjkcoxogtjqqgqlxf.supabase.co';
 const USERS_SUPABASE_ANON_KEY =
     'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNkdXRqa2NveG9ndGpxcWdxbHhmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAzMTY3NTMsImV4cCI6MjA5NTg5Mjc1M30.6PaWS2ODNMrBQQSC4T93LZdXDKerPc1FAXD9sD3Mkpc';
 
-/** Treasury DB: `missions` reference for mission_code dropdown (same as Update / financial apps) */
+/** Missions DB (project "Treasury Datas"): `missions` dropdown + mission accounts in `users` */
 const TREASURY_SUPABASE_URL = 'https://uuxzqpppblrwamevdbbl.supabase.co';
 const TREASURY_SUPABASE_ANON_KEY =
     'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV1eHpxcHBwYmxyd2FtZXZkYmJsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAzMTY0MTUsImV4cCI6MjA5NTg5MjQxNX0.5krTDKSbqZE_4Tq5HztObDcqMASTltg_lNGZzK33dLQ';
@@ -43,6 +46,12 @@ async function sbUsers(path, options = {}) {
     }
     if (res.status === 204 || res.headers.get('content-length') === '0') return null;
     return res.json();
+}
+
+/** Super admin accounts are in the Union DB; every other account is a mission account in the Missions DB. */
+function accountDb(id) {
+    const u = allUsers.find(x => x.id === id);
+    return u && u.role === 'superadmin' ? sbUsers : sbTreasury;
 }
 
 async function sbTreasury(path, options = {}) {
@@ -101,9 +110,12 @@ async function loadUsers() {
     const area = document.getElementById('table-area');
     area.innerHTML = '<p class="placeholder-note">Loading…</p>';
     try {
-        const data = await sbUsers(
-            'users?select=id,username,full_name,role,mission_code,is_active,plain_password,created_at&order=created_at.asc'
-        );
+        const q = 'users?select=id,username,full_name,role,mission_code,is_active,plain_password,created_at&order=created_at.asc';
+        const [unionRows, missionRows] = await Promise.all([sbUsers(q), sbTreasury(q)]);
+        const data = [
+            ...unionRows.filter(u => u.role === 'superadmin'),
+            ...missionRows.filter(u => u.role !== 'superadmin')
+        ].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
         allUsers = data.filter(u => u.role !== 'viewer');
         renderTable();
     } catch (e) {
@@ -330,9 +342,9 @@ async function saveModal() {
 
         if (modalMode === 'add') {
             payload.is_active = true;
-            await sbUsers('users', { method: 'POST', body: JSON.stringify(payload) });
+            await sbTreasury('users', { method: 'POST', body: JSON.stringify(payload) });
         } else {
-            await sbUsers('users?id=eq.' + encodeURIComponent(editingId), {
+            await accountDb(editingId)('users?id=eq.' + encodeURIComponent(editingId), {
                 method: 'PATCH',
                 body: JSON.stringify(payload)
             });
@@ -612,7 +624,7 @@ async function saveResetPassword() {
     errEl.textContent = '';
 
     try {
-        await sbUsers('users?id=eq.' + encodeURIComponent(resetTargetId), {
+        await accountDb(resetTargetId)('users?id=eq.' + encodeURIComponent(resetTargetId), {
             method: 'PATCH',
             body: JSON.stringify({ plain_password: newPw })
         });
@@ -630,7 +642,7 @@ async function saveResetPassword() {
 
 async function toggleActive(id, currentState) {
     try {
-        await sbUsers('users?id=eq.' + encodeURIComponent(id), {
+        await accountDb(id)('users?id=eq.' + encodeURIComponent(id), {
             method: 'PATCH',
             body: JSON.stringify({ is_active: !currentState })
         });
@@ -644,7 +656,7 @@ async function deleteUser(id) {
     const u = allUsers.find(u => u.id === id);
     if (!confirm('Delete "' + (u?.full_name ?? 'this user') + '"? This cannot be undone.')) return;
     try {
-        await sbUsers('users?id=eq.' + encodeURIComponent(id), { method: 'DELETE' });
+        await accountDb(id)('users?id=eq.' + encodeURIComponent(id), { method: 'DELETE' });
         loadUsers();
     } catch (e) {
         alert('Delete failed: ' + e.message);

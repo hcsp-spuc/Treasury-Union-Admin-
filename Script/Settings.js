@@ -18,6 +18,36 @@ async function sb(path, options = {}) {
     return res.json();
 }
 
+// One-way sync: the super admin also has a copy of this account in the Missions DB
+// (so it can sign in to Missions Admin). The Union DB is the master copy; every change
+// made here is written to both. Missions Admin does not allow the super admin to change it.
+const MISSIONS_SUPABASE_URL = 'https://uuxzqpppblrwamevdbbl.supabase.co';
+const MISSIONS_SUPABASE_ANON_KEY =
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV1eHpxcHBwYmxyd2FtZXZkYmJsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAzMTY0MTUsImV4cCI6MjA5NTg5MjQxNX0.5krTDKSbqZE_4Tq5HztObDcqMASTltg_lNGZzK33dLQ';
+
+async function sbMissions(path, options = {}) {
+    const res = await fetch(MISSIONS_SUPABASE_URL + '/rest/v1/' + path, {
+        headers: {
+            apikey: MISSIONS_SUPABASE_ANON_KEY,
+            Authorization: 'Bearer ' + MISSIONS_SUPABASE_ANON_KEY,
+            'Content-Type': 'application/json'
+        },
+        ...options
+    });
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error('Saved, but syncing to the Missions DB failed: ' + (err.message || res.statusText));
+    }
+    return null;
+}
+
+/** Write an account change to the Union DB, then mirror it to the Missions DB copy. */
+async function sbBoth(path, options) {
+    const result = await sb(path, options);
+    await sbMissions(path, options);
+    return result;
+}
+
 function renderQr(uri) {
     const img = document.getElementById('tfaQrImg');
     img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(uri);
@@ -54,7 +84,7 @@ async function updateProfile() {
 
     const user = getSession();
     try {
-        await sb('users?id=eq.' + encodeURIComponent(user.id), {
+        await sbBoth('users?id=eq.' + encodeURIComponent(user.id), {
             method: 'PATCH',
             body: JSON.stringify({ full_name: fullName, username: username })
         });
@@ -91,7 +121,7 @@ async function changePassword() {
             return;
         }
 
-        await sb('users?id=eq.' + encodeURIComponent(user.id), {
+        await sbBoth('users?id=eq.' + encodeURIComponent(user.id), {
             method: 'PATCH',
             body: JSON.stringify({ plain_password: newPw })
         });
@@ -301,7 +331,7 @@ async function confirmTfaSetup() {
         }
 
         const user = getSession();
-        await sb('users?id=eq.' + encodeURIComponent(user.id), {
+        await sbBoth('users?id=eq.' + encodeURIComponent(user.id), {
             method: 'PATCH',
             body: JSON.stringify({ totp_secret: _tfaNewSecret, two_fa_enabled: true })
         });
@@ -330,7 +360,7 @@ async function confirmDisableTfa() {
     closeDisableTfaModal();
     const user = getSession();
     try {
-        await sb('users?id=eq.' + encodeURIComponent(user.id), {
+        await sbBoth('users?id=eq.' + encodeURIComponent(user.id), {
             method: 'PATCH',
             body: JSON.stringify({ two_fa_enabled: false, totp_secret: null })
         });

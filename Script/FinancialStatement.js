@@ -2,10 +2,10 @@
  * Financial Statement — Supabase-backed Balance Sheet, Income Statement,
  * Financial Indicator; Cash Flow is static placeholder only.
  */
-/** Treasury project — must match Supabase dashboard (API exposes `public` tables) */
-const SUPABASE_URL = 'https://uuxzqpppblrwamevdbbl.supabase.co';
+/** Union DB (project "Treasury User"): balance sheet, income statement, indicators, yearly comparative, tithe accountability */
+const SUPABASE_URL = 'https://sdutjkcoxogtjqqgqlxf.supabase.co';
 const SUPABASE_KEY =
-    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV1eHpxcHBwYmxyd2FtZXZkYmJsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAzMTY0MTUsImV4cCI6MjA5NTg5MjQxNX0.5krTDKSbqZE_4Tq5HztObDcqMASTltg_lNGZzK33dLQ';
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNkdXRqa2NveG9ndGpxcWdxbHhmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAzMTY3NTMsImV4cCI6MjA5NTg5Mjc1M30.6PaWS2ODNMrBQQSC4T93LZdXDKerPc1FAXD9sD3Mkpc';
 
 const MONTH_NAMES = [
     'January', 'February', 'March', 'April', 'May', 'June',

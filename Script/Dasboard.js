@@ -1,21 +1,32 @@
+// Union DB (project "Treasury User"): super admin account.
 const USERS_SUPABASE_URL = 'https://sdutjkcoxogtjqqgqlxf.supabase.co';
 const USERS_SUPABASE_ANON_KEY =
     'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNkdXRqa2NveG9ndGpxcWdxbHhmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAzMTY3NTMsImV4cCI6MjA5NTg5Mjc1M30.6PaWS2ODNMrBQQSC4T93LZdXDKerPc1FAXD9sD3Mkpc';
 
+// Missions DB (project "Treasury Datas"): mission/conference accounts.
+const MISSIONS_SUPABASE_URL = 'https://uuxzqpppblrwamevdbbl.supabase.co';
+const MISSIONS_SUPABASE_ANON_KEY =
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV1eHpxcHBwYmxyd2FtZXZkYmJsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAzMTY0MTUsImV4cCI6MjA5NTg5MjQxNX0.5krTDKSbqZE_4Tq5HztObDcqMASTltg_lNGZzK33dLQ';
+
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
-async function fetchUsers() {
+async function fetchUsersFrom(url, key) {
     const res = await fetch(
-        USERS_SUPABASE_URL +
-            '/rest/v1/users?select=id,full_name,username,role,mission_code,is_active,created_at,updated_at&order=created_at.desc',
-        {
-            headers: {
-                apikey: USERS_SUPABASE_ANON_KEY,
-                Authorization: 'Bearer ' + USERS_SUPABASE_ANON_KEY
-            }
-        }
+        url + '/rest/v1/users?select=id,full_name,username,role,mission_code,is_active,created_at,updated_at&order=created_at.desc',
+        { headers: { apikey: key, Authorization: 'Bearer ' + key } }
     );
     return res.json();
+}
+
+async function fetchUsers() {
+    const [unionRows, missionRows] = await Promise.all([
+        fetchUsersFrom(USERS_SUPABASE_URL, USERS_SUPABASE_ANON_KEY),
+        fetchUsersFrom(MISSIONS_SUPABASE_URL, MISSIONS_SUPABASE_ANON_KEY)
+    ]);
+    return [
+        ...unionRows.filter(u => u.role === 'superadmin'),
+        ...missionRows.filter(u => u.role !== 'superadmin')
+    ].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
 }
 
 function timeAgo(iso) {
